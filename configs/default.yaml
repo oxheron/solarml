@@ -1,0 +1,51 @@
+# Study area (WGS84): [minx, miny, maxx, maxy] — Alameda / Oakland area example
+bbox: [-122.4, 37.65, -122.1, 37.85]
+crs_stored: "EPSG:4326"
+# Projected CRS for area thresholds and joins (meters)
+crs_working: "EPSG:32610"
+
+paths:
+  data_dir: "data"
+  # Legacy (optional): GeoFabrik PBF for future osmium-based extracts; default pipeline uses Overpass.
+  pbf_path: "data/raw/osm/california-latest.osm.pbf"
+  geofabrik_url: "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
+  study_region: "data/raw/study_region.geojson"
+  buildings_gpkg: "data/processed/buildings.gpkg"
+  naip_dir: "data/raw/naip"
+  naip_mosaic: "data/processed/naip/naip_mosaic.tif"
+  tiles_dir: "data/processed/tiles"
+  tiles_index: "data/processed/tiles_index.parquet"
+  detections_dir: "data/processed/detections"
+  output_gpkg: "data/out/solar_buildings.gpkg"
+  output_geojson: "data/out/solar_buildings.geojson"
+
+# NAIP via Microsoft Planetary Computer (STAC)
+naip:
+  collection: "naip"
+  # If null, the most recent year among returned items is used; set e.g. 2020
+  year: null
+  max_items: 500
+  # Bands 1,2,3 = RGB; NAIP is 4 bands (R,G,B,NIR) — we use 1,2,3
+  rgb_bands: [1, 2, 3]
+
+tiling:
+  size: 512
+  # stride in pixels: size * stride_fraction (e.g. 0.5 = 50% overlap)
+  stride_fraction: 0.5
+  min_intersection_with_building_m2: 1.0
+
+# Ultralytics YOLO — use a default small model; swap for custom solar .pt
+yolo:
+  weights: "yolov8n.pt"
+  conf: 0.25
+  iou: 0.5
+  batch: 4
+  device: null  # e.g. "0" or "cpu" — null = autodetect
+
+# Geo NMS (after pixel boxes → ground polygons) before building join
+geo_nms_iou: 0.5
+
+# has_solar if overlap (m²) >= max(min_overlap_m2, min_roof_fraction * roof_area)
+has_solar:
+  min_overlap_m2: 3.0
+  min_roof_fraction: 0.02
